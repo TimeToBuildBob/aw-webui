@@ -366,3 +366,33 @@ describe('QueryExplorer saved-query persistence failure', () => {
     expect(explorer.saved_query_error).toBe('');
   });
 });
+describe('QueryExplorer date inputs and saved-query load', () => {
+  test('native date max attributes are YYYY-MM-DD, not ISO datetimes', () => {
+    const { createPinia, setActivePinia } = require('pinia');
+    setActivePinia(createPinia());
+    const data = QueryExplorer.data.call({ $route: { query: {} } });
+    expect(data.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(data.tomorrow).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  test('loading a saved query clears the previous run so stale events are not shown', () => {
+    const vm: any = {
+      selectedSavedQuery: {
+        query_code: 'RETURN = [];',
+        event_type: 'afkstatus',
+        start_day_offset: 0,
+        end_day_offset: -1,
+      },
+      query_code: 'old',
+      event_type: 'currentwindow',
+      startdate: '2026-01-01',
+      enddate: '2026-01-02',
+      saved_query_error: 'previous',
+      events: [{ timestamp: '2026-01-01T00:00:00', duration: 1, data: { app: 'old' } }],
+    };
+    QueryExplorer.methods.loadSelectedQuery.call(vm);
+    expect(vm.events).toEqual([]);
+    expect(vm.query_code).toBe('RETURN = [];');
+    expect(vm.event_type).toBe('afkstatus');
+  });
+});
