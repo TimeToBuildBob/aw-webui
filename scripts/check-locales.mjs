@@ -29,6 +29,7 @@ const ENGLISH_FALLBACK_KEYS = new Set([
   'settings.notifications.httpPortHelp',
   'settings.notifications.httpPortInvalid',
   'settings.notifications.restartHelp',
+  'ui.alerts.categoryMissing',
   'apiToken.title',
   'apiToken.help',
   'apiToken.label',
