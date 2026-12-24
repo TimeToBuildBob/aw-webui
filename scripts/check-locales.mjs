@@ -54,6 +54,9 @@ const ENGLISH_FALLBACK_KEYS = new Set([
   'ui.categoryEditor.nameTaken',
   'ui.categoryEditor.descendantTaken',
   'ui.categoryEditor.removeWithSubcategories',
+  'activity.sameNameDevices.title',
+  'activity.sameNameDevices.body',
+  'activity.sameNameDevices.link',
 ]);
 const SRC_DIR = path.join(__dirname, '../src');
 const INDEX_PATH = path.join(SRC_DIR, 'i18n/index.ts');
