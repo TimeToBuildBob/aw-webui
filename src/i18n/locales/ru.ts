@@ -65,6 +65,7 @@ export default {
     durationSeconds: 'с',
     selectHost: 'Выберите хотя бы один хост.',
     today: 'Сегодня',
+    yesterday: 'Вчера',
     requestFailed: 'Не удалось выполнить запрос.',
     all: 'Все',
     uncategorized: 'Без категории',

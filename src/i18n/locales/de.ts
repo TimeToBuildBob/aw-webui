@@ -63,6 +63,7 @@ export default {
     durationSeconds: 'Sek.',
     selectHost: 'Bitte wählen Sie mindestens einen Host aus.',
     today: 'Heute',
+    yesterday: 'Gestern',
     requestFailed: 'Die Anfrage ist fehlgeschlagen.',
     all: 'Alle',
     uncategorized: 'Nicht kategorisiert',
