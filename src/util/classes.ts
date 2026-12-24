@@ -230,6 +230,11 @@ export function annotate(c: Category) {
   return c;
 }
 
+/** Only rule-less parents without stored metadata may be replaced by a move. */
+export function isEmptyCategoryParent(c: Category): boolean {
+  return c.rule.type === null && Object.values(c.data || {}).every(v => v == null);
+}
+
 export function createMissingParents(classes: Category[]): Category[] {
   // Creates parents for categories that are missing theirs (implicit parents)
   classes = _.cloneDeep(classes);
@@ -574,12 +579,17 @@ export function loadCategories(): { sets: CategorySet[]; activeIds: string[] } {
   return { sets, activeIds };
 }
 
+/** Rank of a category without an explicit priority: 10 per level of depth. */
+export function defaultCategoryRank(depth: number): number {
+  return depth * 10;
+}
+
 function categoryRank(category: Category): number {
   const explicit = category.rule.priority ?? category.rule.weight;
   if (typeof explicit === 'number' && Number.isInteger(explicit)) {
     return explicit;
   }
-  return category.name.length * 10;
+  return defaultCategoryRank(category.name.length);
 }
 
 /**
@@ -601,13 +611,21 @@ function pickHighestRanked(categories: Category[]) {
 
 // Rules can be edited in place by the category editor, so a cached regex is
 // only reused while the rule's pattern and flags are unchanged.
-const regexCache = new WeakMap<Rule, { source: string; flags: string; re: RegExp }>();
-function ruleRegExp(rule: Rule): RegExp {
+const regexCache = new WeakMap<Rule, { source: string; flags: string; re: RegExp | null }>();
+// Returns null for a pattern JS cannot compile (e.g. a server-valid `(?i)x` or an
+// unclosed `[` that an import accepted). Such a rule never matches, instead of
+// throwing out of every colouring/filtering call for every event (#1405).
+function ruleRegExp(rule: Rule): RegExp | null {
   // using 'm' flag to make `$` and `^` in rules work
   const flags = (rule.ignore_case ? 'i' : '') + 'm';
   const cached = regexCache.get(rule);
   if (cached && cached.source === rule.regex && cached.flags === flags) return cached.re;
-  const re = new RegExp(rule.regex, flags);
+  let re: RegExp | null = null;
+  try {
+    re = new RegExp(rule.regex, flags);
+  } catch (e) {
+    console.warn(`Skipping category rule with an uncompilable regex: ${rule.regex}`, e);
+  }
   regexCache.set(rule, { source: rule.regex, flags, re });
   return re;
 }
@@ -625,9 +643,11 @@ export function matchString(
   }
 
   // Compile regexes
-  const regexes: [Category, RegExp][] = categories.filter(hasMatchableRegex).map(c => {
-    return [c, ruleRegExp(c.rule)];
-  });
+  const regexes: [Category, RegExp][] = [];
+  for (const c of categories.filter(hasMatchableRegex)) {
+    const re = ruleRegExp(c.rule);
+    if (re) regexes.push([c, re]);
+  }
 
   // Find the matching category.
   // If several categories match, explicit priority wins; otherwise depth wins.

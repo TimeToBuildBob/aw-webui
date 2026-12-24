@@ -91,10 +91,13 @@ import _ from 'lodash';
 import { markRaw } from 'vue';
 import Color from 'color';
 import { buildTooltip } from '../util/tooltip';
+import { timelineAxisOptions } from '../util/timelineTimeFormat';
 import { seconds_to_duration } from '../util/time';
 import { getCategoryColorFromEvent, getColorFromCategory } from '../util/color';
 import { getEventDisplayTitle } from '../util/eventDisplay';
 import { useCategoryStore } from '~/stores/categories';
+import { useSettingsStore } from '~/stores/settings';
+import { i18n, restoreMomentLocale } from '~/i18n';
 import { getSwimlane } from '../util/swimlane';
 import {
   indexTimelineEvents,
@@ -114,6 +117,9 @@ import { HOST_GROUP_PREFIX, nestGroupsByHost } from '../util/timelineHostGroups'
 import { Timeline } from 'vis-timeline/esnext';
 import 'vis-timeline/styles/vis-timeline-graph2d.css';
 import EventEditor from '~/components/EventEditor.vue';
+
+// Importing vis-timeline resets moment's global locale to the browser language.
+restoreMomentLocale();
 
 const PIXELS_PER_WHEEL_LINE = 40;
 // Group id of the derived category row; its events are not editable.
@@ -169,6 +175,9 @@ export default {
     };
   },
   computed: {
+    timeFormat() {
+      return useSettingsStore().timelineTimeFormat;
+    },
     bucketsFromEither() {
       if (this.buckets) {
         return this.buckets;
@@ -207,10 +216,18 @@ export default {
     },
   },
   watch: {
+    // Tooltips are built on hover, so only the axis needs to be told.
+    timeFormat(timeFormat) {
+      Object.assign(this.options, timelineAxisOptions(timeFormat));
+      if (this.timeline) this.timeline.setOptions(this.options);
+    },
     '$i18n.locale'() {
+      // Labels are stored in vis DataSets, outside Vue's render cycle. Rebuild
+      // their cached strings without changing the user's viewport.
       this.preparedItems?.clear();
       this.renderedViewport = null;
       this.update(false);
+      this.timeline?.redraw();
     },
     groupGranularity() {
       this.expandedGroups = [];
@@ -258,6 +275,7 @@ export default {
         passive: false,
       });
       this.options.tooltip.template = item => item.title || this.tooltipForItem(item.id);
+      Object.assign(this.options, timelineAxisOptions(this.timeFormat));
       this.timeline = markRaw(new Timeline(el, this.itemData, this.groupData, this.options));
       this.timeline.on('rangechange', this.scheduleViewportUpdate);
       this.timeline.on('select', properties => {
@@ -306,7 +324,8 @@ export default {
             timestamp: this.queriedInterval[0],
             duration: this.queriedInterval[1].diff(this.queriedInterval[0], 'seconds'),
             data: { title: 'query' },
-          }
+          },
+          this.timeFormat
         );
       }
       const item = this.itemEvents.get(id);
@@ -331,7 +350,13 @@ export default {
           this.$t('ui.timeline.groupBreakdown')
         )}</caption>${rows}</table>`;
       }
-      return item ? buildTooltip({ ...item.bucket, type: item.bucket.type || '' }, item.event) : '';
+      return item
+        ? buildTooltip(
+            { ...item.bucket, type: item.bucket.type || '' },
+            item.event,
+            this.timeFormat
+          )
+        : '';
     },
     onHorizontalWheel: function (event: WheelEvent) {
       if (!this.timeline || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
@@ -542,7 +567,10 @@ export default {
       });
 
       if (this.categorizedEvents?.length) {
-        groups.unshift({ id: CATEGORIZED_ROW, content: this.showRowLabels ? 'Categorized' : '' });
+        groups.unshift({
+          id: CATEGORIZED_ROW,
+          content: this.showRowLabels ? String(i18n.t('timeline.categorizedRow')) : '',
+        });
       }
 
       const visible = visibleTimelineEvents(index, start - buffer, end + buffer);
