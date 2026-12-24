@@ -621,6 +621,45 @@ export function hasMatchableRegex(c: Category): boolean {
   return c.rule.type == 'regex' && !!c.rule.regex;
 }
 
+/**
+ * True if the regex rule's pattern can be compiled at all (#1482).
+ *
+ * aw-server rejects the whole categorize query with HTTP 400 when one rule's
+ * regex does not compile, so a single malformed rule that an import or an old
+ * save left behind breaks every categorized view. The servers (Rust `regex`,
+ * Python `re`) accept some syntax JS does not, and those rules must keep
+ * reaching the server. Before compiling, the pattern is rewritten into JS
+ * syntax for this check only (the stored rule is never changed):
+ *  - comment groups `(?#...)` are dropped;
+ *  - standalone flag groups anywhere, e.g. `(?i)`, `(?-i)`, `(?i-s)`, `(?i)(?m)`;
+ *  - scoped flag groups `(?i:x)` become `(?:x)`;
+ *  - Python named groups `(?P<n>x)` and `(?P=n)` become `(?<n>x)` and `\k<n>`;
+ *  - atomic groups `(?>x)` become `(?:x)`;
+ *  - possessive quantifiers such as `++` and `*+` become greedy ones.
+ * A pattern that turns on verbose mode (`x`) cannot be checked this way, since
+ * its comments and whitespace are ignored by the server but not by JS, so it is
+ * left for the server to judge. Other differences (e.g. Rust rejecting
+ * lookahead that JS accepts) are not detected.
+ */
+export function hasCompilableRegex(c: Category): boolean {
+  if (c.rule.type != 'regex' || !c.rule.regex) return true;
+  if (/\(\?[a-wyzA-Z]*x[a-zA-Z-]*[:)]/.test(c.rule.regex)) return true;
+  const jsPattern = c.rule.regex
+    .replace(/\(\?#[^)]*\)/g, '')
+    .replace(/\(\?(?:[a-zA-Z]+(?:-[a-zA-Z]+)?|-[a-zA-Z]+)\)/g, '')
+    .replace(/\(\?[a-zA-Z]*(?:-[a-zA-Z]+)?:/g, '(?:')
+    .replace(/\(\?P<([A-Za-z_]\w*)>/g, '(?<$1>')
+    .replace(/\(\?P=([A-Za-z_]\w*)\)/g, '\\k<$1>')
+    .replace(/\(\?>/g, '(?:')
+    .replace(/([*+?}])\+/g, '$1');
+  try {
+    new RegExp(jsPattern);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function pickHighestRanked(categories: Category[]) {
   return _.maxBy(categories, categoryRank);
 }
