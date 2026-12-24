@@ -53,6 +53,7 @@ const ENGLISH_FALLBACK_KEYS = new Set([
   'ui.bucketDetail.help',
   'ui.categoryEditor.nameTaken',
   'ui.categoryEditor.descendantTaken',
+  'ui.categoryEditor.removeWithSubcategories',
   'ui.userPoll.askQuestion',
   'ui.userPoll.workingWell',
   'ui.userPoll.couldBeBetter',
@@ -166,6 +167,7 @@ const IDENTICAL_OK = {
     'Media',
   ],
   ja: ['Raw JSON'],
+  ko: ['Raw JSON'],
   'pt-BR': ['App', 'h', 's', 'Buckets', 'Hosts', 'Total', 'Prompt', 'download'],
   sv: [
     'App',
