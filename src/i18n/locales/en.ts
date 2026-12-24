@@ -1075,6 +1075,7 @@ export default {
       none: 'none',
       groupByCategory: 'Group by category',
       groupByBucketType: 'Group by bucket type',
+      showCategorizedRow: 'Show Categorized row',
       groupedEvents: '{count} events · {duration}',
       collapseGroups: 'Collapse groups',
       groupBreakdown: 'Activity breakdown',
