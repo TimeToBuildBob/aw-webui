@@ -338,13 +338,18 @@ describe('loadCategories with presets', () => {
     '%s defaults (%s) preserve preset activation unless customized (edited=%s)',
     (_name, programming, edited) => {
       setPresetGlobal([presetSet]);
-      const oldRules = {
+      const oldRules: Record<string, string> = {
+        Work: 'Google Docs|Google Sheets|libreoffice|ReText|TextEdit|^Pages$|Obsidian',
         'Work>Programming': programming + (edited ? '|Overleaf' : ''),
         'Work>Programming>ActivityWatch': 'ActivityWatch|aw-',
+        'Work>Image': 'GIMP|Inkscape',
+        'Media>Video': 'YouTube|Plex|VLC',
+        'Comms>IM':
+          'Messenger|Telegram|Signal|WhatsApp|Rambox|Slack|Riot|Element|Discord|Nheko|NeoChat|Mattermost|^Texts$',
       };
       const legacy = defaultCategories.map(c => {
         const regex = oldRules[c.name.join('>')];
-        return regex ? { ...c, rule: { ...c.rule, regex } } : c;
+        return regex !== undefined ? { ...c, rule: { ...c.rule, regex } } : c;
       });
       const expected = JSON.parse(JSON.stringify(legacy));
       const settingsStore = useSettingsStore();
@@ -881,6 +886,8 @@ const preCommonAppRules = new Map<string, string>([
   ['Work', 'Google Docs|libreoffice|ReText'],
   ['Work>Programming', 'GitHub|Stack Overflow|BitBucket|Gitlab|vim|Spyder|kate|Ghidra|Scite'],
   ['Work>Programming>ActivityWatch', 'ActivityWatch|aw-'],
+  ['Work>Image', 'GIMP|Inkscape'],
+  ['Media>Video', 'YouTube|Plex|VLC'],
   ['Media>Social Media', 'reddit|Facebook|Twitter|Instagram|devRant'],
   ['Media>Music', 'Spotify|Deezer'],
   [

@@ -104,7 +104,8 @@ export const defaultCategories: Category[] = [
     name: ['Work'],
     rule: {
       type: 'regex',
-      regex: 'Google Docs|Google Sheets|libreoffice|ReText|TextEdit|^Pages$|Obsidian',
+      regex:
+        'Google Docs|Google Sheets|libreoffice|ReText|TextEdit|^Pages$|Obsidian|Microsoft Word|WINWORD|Microsoft Excel|EXCEL\\.EXE|PowerPoint|POWERPNT|Adobe Acrobat|^Acrobat( Reader|\\.exe)?$|AcroRd|Zotero|^Notion(\\.exe)?$',
     },
     data: { color: '#4ADE80', score: 10 },
   },
@@ -114,14 +115,21 @@ export const defaultCategories: Category[] = [
       type: 'regex',
       // Word boundaries, so that vimeo.com is not Vim (and, below, "law-abiding" not ActivityWatch).
       regex:
-        'GitHub|Stack Overflow|BitBucket|Gitlab|vim(rc|diff|tutor)?\\b|Spyder|^kate$|Ghidra|Scite|iTerm|Visual Studio Code',
+        'GitHub|Stack Overflow|BitBucket|Gitlab|vim(rc|diff|tutor)?\\b|Spyder|^kate$|Ghidra|Scite|iTerm|Visual Studio Code|^(Windows)?Terminal(\\.exe)?$|^kitty$|Alacritty|alacritty|WezTerm|wezterm|JetBrains|jetbrains|PyCharm|pycharm|IntelliJ|^idea(64)?\\.exe$|WebStorm|webstorm|DBeaver|dbeaver|^[Pp]ostman(\\.exe)?$',
     },
   },
   {
     name: ['Work', 'Programming', 'ActivityWatch'],
     rule: { type: 'regex', regex: 'ActivityWatch|\\baw-', ignore_case: true },
   },
-  { name: ['Work', 'Image'], rule: { type: 'regex', regex: 'GIMP|Inkscape' } },
+  {
+    name: ['Work', 'Image'],
+    rule: {
+      type: 'regex',
+      regex:
+        'GIMP|Inkscape|^Figma(\\.exe)?$|– Figma|^(Adobe )?(Photoshop|Illustrator)( \\d+|\\.exe)?$',
+    },
+  },
   { name: ['Work', 'Video'], rule: { type: 'regex', regex: 'Kdenlive' } },
   { name: ['Work', 'Audio'], rule: { type: 'regex', regex: 'Audacity' } },
   { name: ['Work', '3D'], rule: { type: 'regex', regex: 'Blender' } },
@@ -137,7 +145,7 @@ export const defaultCategories: Category[] = [
   },
   {
     name: ['Media', 'Video'],
-    rule: { type: 'regex', regex: 'YouTube|Plex|VLC' },
+    rule: { type: 'regex', regex: 'YouTube|Plex|VLC|Netflix' },
     data: { color: '#F87171' },
   },
   {
@@ -168,7 +176,7 @@ export const defaultCategories: Category[] = [
     rule: {
       type: 'regex',
       regex:
-        'Messenger|Telegram|Signal|WhatsApp|Rambox|Slack|Riot|Element|Discord|Nheko|NeoChat|Mattermost|^Texts$',
+        'Messenger|Telegram|Signal|WhatsApp|Rambox|Slack|Riot|Element|Discord|Nheko|NeoChat|Mattermost|^Texts$|^(Zoom|zoom\\.us|Zoom\\.exe|zoom)$|Zoom Workplace|Microsoft Teams',
     },
   },
   {
@@ -177,6 +185,26 @@ export const defaultCategories: Category[] = [
   },
   { name: ['Uncategorized'], rule: { type: null }, data: { color: COLOR_UNCAT } },
 ];
+
+// The defaults as shipped before adding common office, design, terminal, and
+// meeting apps. Only used to recognize untouched saved defaults.
+const PRE_OFFICE_DESIGN_RULES = new Map<string, string>([
+  ['Work', 'Google Docs|Google Sheets|libreoffice|ReText|TextEdit|^Pages$|Obsidian'],
+  [
+    'Work>Programming',
+    'GitHub|Stack Overflow|BitBucket|Gitlab|vim(rc|diff|tutor)?\\b|Spyder|^kate$|Ghidra|Scite|iTerm|Visual Studio Code',
+  ],
+  ['Work>Image', 'GIMP|Inkscape'],
+  ['Media>Video', 'YouTube|Plex|VLC'],
+  [
+    'Comms>IM',
+    'Messenger|Telegram|Signal|WhatsApp|Rambox|Slack|Riot|Element|Discord|Nheko|NeoChat|Mattermost|^Texts$',
+  ],
+]);
+const preOfficeDesignDefaults = defaultCategories.map(cat => {
+  const regex = PRE_OFFICE_DESIGN_RULES.get(cat.name.join('>'));
+  return regex === undefined ? cat : { ...cat, rule: { ...cat.rule, regex } };
+});
 
 // The defaults as shipped before `vim` and `aw-` got word boundaries. Like the
 // older signatures below, only used to recognize untouched saved defaults.
@@ -187,7 +215,7 @@ const PRE_WORD_BOUNDARY_RULES = new Map<string, string>([
   ],
   ['Work>Programming>ActivityWatch', 'ActivityWatch|aw-'],
 ]);
-const preWordBoundaryDefaults = defaultCategories.map(cat => {
+const preWordBoundaryDefaults = preOfficeDesignDefaults.map(cat => {
   const regex = PRE_WORD_BOUNDARY_RULES.get(cat.name.join('>'));
   return regex === undefined ? cat : { ...cat, rule: { ...cat.rule, regex } };
 });
@@ -514,6 +542,7 @@ export function classesLookUnconfigured(classes: Category[] | undefined | null):
   if (classes == null) return true;
   if (classes.length === 0) return false;
   if (matchesInstallDefault(classes, defaultCategories, true)) return true;
+  if (matchesInstallDefault(classes, preOfficeDesignDefaults, true)) return true;
   if (matchesInstallDefault(classes, preWordBoundaryDefaults, true)) return true;
   if (matchesInstallDefault(classes, preCommonAppCategories, true)) return true;
   if (matchesInstallDefault(classes, preKateFixDefaults, true)) return true;
