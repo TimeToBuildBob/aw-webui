@@ -27,12 +27,15 @@ div
       option(value="12h") {{ $t('settings.timelineDuration.timeFormat12h') }}
   small#timeline-time-format-help.text-muted
     | {{ $t('settings.timelineDuration.timeFormatHelp') }}
+  p.small.text-danger.mt-1.mb-0(v-if="saveError" role="alert") {{ $t('settings.notifications.saveFailed', { error: saveError }) }}
 </template>
 <script lang="ts">
+import settingsSave from '~/mixins/settingsSave';
 import { useSettingsStore } from '~/stores/settings';
 
 export default {
   name: 'TimelineDurationSettings',
+  mixins: [settingsSave],
   data() {
     return {
       settingsStore: useSettingsStore(),
@@ -46,7 +49,7 @@ export default {
       set(value) {
         const seconds = Number(value);
         if (Number.isFinite(seconds) && seconds >= 0) {
-          this.settingsStore.update({ timelineGroupGranularity: seconds });
+          this.saveSetting('timelineGroupGranularity', seconds);
         }
       },
     },
@@ -55,7 +58,7 @@ export default {
         return this.settingsStore.timelineTimeFormat;
       },
       set(value) {
-        this.settingsStore.update({ timelineTimeFormat: value });
+        this.saveSetting('timelineTimeFormat', value);
       },
     },
     durationDefault: {
@@ -64,7 +67,7 @@ export default {
       },
       set(value) {
         console.log('Set default timeline duration to ' + value);
-        this.settingsStore.update({ durationDefault: value });
+        this.saveSetting('durationDefault', value);
       },
     },
   },
