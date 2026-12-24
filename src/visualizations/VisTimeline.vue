@@ -93,7 +93,11 @@ import Color from 'color';
 import { buildTooltip } from '../util/tooltip';
 import { timelineAxisOptions } from '../util/timelineTimeFormat';
 import { seconds_to_duration } from '../util/time';
-import { getCategoryColorFromEvent, getColorFromCategory } from '../util/color';
+import {
+  getCategoryColorFromEvent,
+  getColorFromCategory,
+  getReadableTextColor,
+} from '../util/color';
 import { getEventDisplayTitle } from '../util/eventDisplay';
 import { useCategoryStore } from '~/stores/categories';
 import { useSettingsStore } from '~/stores/settings';
@@ -124,6 +128,8 @@ restoreMomentLocale();
 const PIXELS_PER_WHEEL_LINE = 40;
 // Group id of the derived category row; its events are not editable.
 const CATEGORIZED_ROW = '__categorized__';
+// vis-timeline's own item text color, kept wherever it is the readable choice.
+const VIS_TEXT_COLOR = '#1A1A1A';
 const PIXELS_PER_WHEEL_PAGE = 800;
 // Above this many new items in view, add them with the window moved off them.
 const MAX_ITEMS_ADDED_IN_VIEW = 100;
@@ -575,7 +581,7 @@ export default {
 
       const visible = visibleTimelineEvents(index, start - buffer, end + buffer);
       this.itemEvents = new Map(visible.map(item => [item.id, item]));
-      const colors = new Map();
+      const styles = new Map<string, string>();
       const allCats = this.categorizedEvents?.length ? useCategoryStore().classes : [];
       const items = visible.map(item => {
         if (!resetWindow && this.preparedItems.has(item.id)) return this.preparedItems.get(item.id);
@@ -589,7 +595,11 @@ export default {
               allCats
             )
           : getCategoryColorFromEvent(item.bucket, item.event);
-        if (!colors.has(color)) colors.set(color, Color(color).darken(0.3).toString());
+        if (!styles.has(color)) {
+          const border = Color(color).darken(0.3).toString();
+          const text = getReadableTextColor(color, VIS_TEXT_COLOR);
+          styles.set(color, `background-color: ${color}; border-color: ${border}; color: ${text}`);
+        }
         // vis-timeline renders content as HTML (after its xss filter, which
         // keeps links), so category names and titles are escaped like tooltips.
         const content = item.members
@@ -606,7 +616,7 @@ export default {
           content: _.escape(content),
           start: item.start,
           end: item.end,
-          style: `background-color: ${color}; border-color: ${colors.get(color)}`,
+          style: styles.get(color),
           className: item.members ? 'timeline-composite' : '',
           // Only with swimlanes: vis-timeline re-measures a subgroup on every
           // item removed from it, which makes large removals quadratic.
