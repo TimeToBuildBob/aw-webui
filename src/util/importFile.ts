@@ -43,7 +43,12 @@ function isCategory(value: unknown): boolean {
   // Older exports used an explicit null type for implicit parents. Do not
   // compile patterns here: malformed/blank regex strings remain editable values.
   if (rule.type !== 'none' && rule.type !== 'regex' && rule.type !== null) return false;
-  if (rule.type === 'regex' && typeof rule.regex !== 'string') return false;
+  if (rule.fields !== undefined && rule.fields !== null) {
+    // One pattern per field, instead of `regex`.
+    if (!isObject(rule.fields)) return false;
+    if (!Object.values(rule.fields).every(pattern => typeof pattern === 'string')) return false;
+    if (rule.regex !== undefined && typeof rule.regex !== 'string') return false;
+  } else if (rule.type === 'regex' && typeof rule.regex !== 'string') return false;
   if (rule.ignore_case !== undefined && typeof rule.ignore_case !== 'boolean') return false;
   for (const field of ['priority', 'weight']) {
     const number = rule[field];
