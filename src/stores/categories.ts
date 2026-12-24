@@ -637,6 +637,8 @@ export const useCategoryStore = defineStore('categories', {
     },
     appendClassRule(this: State, classId: number, pattern: string) {
       const cat = this.classes.find((c: Category) => c.id === classId);
+      // "This or that word" can't be added to a rule whose fields all have to match.
+      if (cat.rule.fields) return;
       if (cat.rule.type === 'none' || cat.rule.type === null) {
         cat.rule.type = 'regex';
         cat.rule.regex = pattern;
