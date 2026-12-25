@@ -69,6 +69,7 @@ import {
   appQuery,
   browser_appname_regex,
   browser_appnames,
+  activeDurationQuery,
   activityQuery,
   androidBrowserQuery,
   browserOnlyQuery,
@@ -611,6 +612,24 @@ describe('user patterns stay inside their string literals', () => {
     expect(rule.regex).toBe(regex);
   });
 
+  test('nor does one in a rule with a pattern for each field', () => {
+    const rule: Rule = { type: 'regex', regex: '', fields: { title: String.raw`C:\\` } };
+    const q = canonicalEvents({ ...desktop, categories: [[['Win'], rule]] });
+    expect(q).toContain(String.raw`"fields":{"title":"C:\\(?:)"}`);
+  });
+
+  test('the Editor and history queries escape the always-active pattern once', () => {
+    const options = { always_active_pattern: 'Meeting "Daily"' };
+    const source = {
+      bid_window: 'aw-watcher-window_testhost',
+      bid_afk: 'aw-watcher-afk_testhost',
+      bid_editors: ['aw-watcher-vim_testhost'],
+    };
+    const expected = String.raw`filter_keyvals_regex(events, "title", "Meeting \"Daily\"")`;
+    expect(editorActivityQuery([source], options).join(';')).toContain(expected);
+    expect(activeDurationQuery([source], options).join(';')).toContain(expected);
+  });
+
   test('a quote in a host override of the always-active pattern is escaped once', () => {
     const q = multideviceQuery({
       hosts: ['laptop'],
@@ -667,7 +686,11 @@ describe('generated AQL contains no JavaScript comments', () => {
     ['categoryQuery (desktop)', () => categoryQuery(desktop)],
     ['categoryQuery (multidevice)', () => categoryQuery(multi)],
     ['appQuery', () => appQuery('aw-watcher-android-test', categories, [])],
-    ['editorActivityQuery', () => editorActivityQuery(['aw-watcher-vim_testhost'])],
+    [
+      'editorActivityQuery',
+      () =>
+        editorActivityQuery([{ ...desktop, bid_editors: ['aw-watcher-vim_testhost'] }], desktop),
+    ],
     ['activityQuery', () => activityQuery(['aw-watcher-afk_testhost'])],
   ])('%s', (_name, build) => {
     const query = build().join('\n');

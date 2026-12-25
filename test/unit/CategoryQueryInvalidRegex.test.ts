@@ -68,6 +68,23 @@ describe('classes_for_query with uncompilable regexes (#1482)', () => {
     expect(q.ci).toEqual({ type: 'regex', regex: '(?i)github' });
   });
 
+  it('checks each pattern of a rule with one per field', () => {
+    setActivePinia(createPinia());
+    const store = useCategoryStore();
+    const rule = (fields: Record<string, string>) => ({ type: 'regex' as const, fields });
+    store.load([
+      { name: ['good'], rule: rule({ app: 'Notepad++', title: '(?i)todo' }) },
+      { name: ['bad'], rule: rule({ app: 'Code', title: '[' }) },
+    ]);
+    const q = Object.fromEntries(store.classes_for_query.map(([name, r]) => [name[0], r]));
+    expect(q.good).toEqual({
+      type: 'regex',
+      regex: '',
+      fields: { app: 'Notepad++', title: '(?i)todo' },
+    });
+    expect(q.bad).toEqual({ type: 'none' });
+  });
+
   it('tracks backslash escaping when rewriting server-side regex constructs', () => {
     const q = sent([
       // Escaped literal `(` followed by `?#` is NOT a comment group.
