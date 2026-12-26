@@ -83,6 +83,7 @@ import { useBucketsStore } from '~/stores/buckets';
 import { useCategoryStore } from '~/stores/categories';
 import { useSettingsStore } from '~/stores/settings';
 import { get_day_start_with_offset } from '~/util/time';
+import { getPresetCategorySets } from '~/util/presetCategories';
 import { deviceHostnames } from '~/util/hostnames';
 import { cleanAlertGoal, cleanAlertGoals, getDefaultAlertGoals } from '~/util/alerts';
 
@@ -135,9 +136,13 @@ export default {
         !this.categoryStore.all_categories.some(c => _.isEqual(c, cat)) &&
         // A category in an inactive set comes back when that set is active again.
         // Active sets are in all_categories, without the names their tombstones hide.
+        // A shipped preset the user never touched is offered, not used: it does not count.
         !this.categoryStore.category_sets.some(
           s =>
             !this.categoryStore.active_set_ids.includes(s.id) &&
+            !getPresetCategorySets().some(
+              p => p.id === s.id && _.isEqual(p.categories, s.categories)
+            ) &&
             s.categories.some(c => _.isEqual(c.name.slice(0, cat.length), cat))
         );
     },

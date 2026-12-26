@@ -7,6 +7,7 @@ import Alerts from '~/views/Alerts.vue';
 import { useSettingsStore } from '~/stores/settings';
 import { useCategoryStore } from '~/stores/categories';
 import { useBucketsStore } from '~/stores/buckets';
+import { clearPresetCategorySetsCache, PRESET_GLOBAL_NAME } from '~/util/presetCategories';
 import { getDefaultAlertGoals } from '~/util/alerts';
 import { seconds_to_duration } from '~/util/time';
 
@@ -589,6 +590,39 @@ describe('Alerts goal on a deleted category', () => {
       true,
       false,
     ]);
+  });
+
+  test('an untouched preset does not keep a deleted category alive, an edited one does', async () => {
+    const category = { name: ['Work', 'Deleted'], rule: { type: 'none' } };
+    const preset = { id: 'preset', categories: [category] };
+    (globalThis as Record<string, unknown>)[PRESET_GLOBAL_NAME] = [preset];
+    clearPresetCategorySetsCache();
+    jest.spyOn(console, 'info').mockImplementation(jest.fn());
+    try {
+      const { wrapper } = mountAlerts({
+        full: true,
+        storedAlerts: [{ name: 'gone', category: ['Work', 'Deleted'], goal: 10 }],
+      });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const store = useCategoryStore();
+      store.load([{ name: ['Work', 'Code'], rule: { type: 'none' } }]);
+      // The preset is offered, not in use.
+      store.active_set_ids = ['default'];
+      store.category_sets = [{ id: 'default', categories: [] }, JSON.parse(JSON.stringify(preset))];
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('.card').text()).toContain('no longer exists');
+
+      // The user changed that set: it is theirs now.
+      store.category_sets = [
+        { id: 'default', categories: [] },
+        { id: 'preset', categories: [category, { ...category, name: ['Work', 'Other'] }] },
+      ];
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('.card').text()).not.toContain('no longer exists');
+    } finally {
+      delete (globalThis as Record<string, unknown>)[PRESET_GLOBAL_NAME];
+      clearPresetCategorySetsCache();
+    }
   });
 });
 
