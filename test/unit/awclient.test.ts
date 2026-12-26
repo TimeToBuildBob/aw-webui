@@ -64,4 +64,50 @@ describe('awclient auth bootstrap', () => {
     expect(window.location.search).toBe('');
     expect(client.req.interceptors.response.use).toHaveBeenCalledTimes(1);
   });
+
+  test('reads a one-time code from the URL fragment, not the query string', () => {
+    const { getOneTimeCodeFromLocation } = require('~/util/awclient');
+    expect(getOneTimeCodeFromLocation({ hash: '#code=abc123' })).toBe('abc123');
+    expect(getOneTimeCodeFromLocation({ hash: '#/activity' })).toBeNull();
+    expect(getOneTimeCodeFromLocation({ hash: '' })).toBeNull();
+  });
+
+  test('redeems the code for the key, stores it for the tab and clears the address', async () => {
+    const { redeemOneTimeCode } = require('~/util/awclient');
+    window.history.replaceState({}, '', '/?foo=bar#code=abc123');
+    const client = createClient(true);
+    client.req.post = jest.fn().mockResolvedValue({ data: { token: 'secret' } });
+
+    await expect(redeemOneTimeCode(client)).resolves.toBe('secret');
+
+    expect(client.req.post).toHaveBeenCalledWith('/0/auth/exchange', { code: 'abc123' });
+    expect(client.req.defaults.headers.common.Authorization).toBe('Bearer secret');
+    expect(getStoredApiToken()).toBe('secret');
+    expect(window.location.search).toBe('?foo=bar');
+    expect(window.location.hash).toBe('');
+  });
+
+  test('a refused code leaves the client without a key and the address clean', async () => {
+    const { redeemOneTimeCode } = require('~/util/awclient');
+    window.history.replaceState({}, '', '/#code=used');
+    const client = createClient(true);
+    client.req.post = jest.fn().mockRejectedValue(new Error('401'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(redeemOneTimeCode(client)).resolves.toBeNull();
+
+    expect(client.req.defaults.headers.common.Authorization).toBeUndefined();
+    expect(getStoredApiToken()).toBeNull();
+    expect(window.location.hash).toBe('');
+    warn.mockRestore();
+  });
+
+  test('does nothing when there is no code', async () => {
+    const { redeemOneTimeCode } = require('~/util/awclient');
+    const client = createClient(true);
+    client.req.post = jest.fn();
+
+    await expect(redeemOneTimeCode(client)).resolves.toBeNull();
+    expect(client.req.post).not.toHaveBeenCalled();
+  });
 });
