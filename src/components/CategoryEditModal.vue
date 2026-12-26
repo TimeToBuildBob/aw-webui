@@ -266,6 +266,11 @@ export default {
         if (samePatterns(storedPatterns, splitRegexPipe(original))) {
           return original;
         }
+        // `Chrome|` in one row has an empty alternative, which matches every event.
+        // Saved empty alternatives have rows of their own, so this one is new.
+        if (storedPatterns.some(p => p !== '' && splitRegexPipe(p).includes(''))) {
+          return '';
+        }
         const joined = joinRegexPipe(storedPatterns);
         // An incomplete row can escape the separator or swallow it into a group
         // or class. Reject that edit, but keep the untouched-original path above.

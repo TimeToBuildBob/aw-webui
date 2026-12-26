@@ -684,6 +684,22 @@ describe('CategoryEditModal mounted regex rows', () => {
     }
   });
 
+  test.each(['Chrome|', '|Chrome', 'Chrome||Edge', '|'])(
+    'rejects row %j, whose empty alternative would match every event',
+    async row => {
+      const { wrapper, rows, save } = await openModal('Chrome');
+      try {
+        await rows().at(0).setValue(row);
+        await wrapper.find('button[aria-label="Add pattern"]').trigger('click');
+        await rows().at(1).setValue('Firefox');
+        expect((wrapper.vm as any).canSubmit).toBe(false);
+        expect(await save()).toBe('Chrome');
+      } finally {
+        wrapper.destroy();
+      }
+    }
+  );
+
   test('allows pasting top-level alternatives into a row', async () => {
     const { wrapper, rows, save } = await openModal('Chrome');
     try {
