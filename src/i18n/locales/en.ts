@@ -295,6 +295,7 @@ export default {
       httpPortInvalid: 'Enter a whole number from 0 to 65535.',
       restartHelp: 'Restart aw-notify after saving changes to these desktop options.',
       activityHelp: 'Configure aw-notify alerts for Android and desktop',
+      usageGuide: 'How to use notifications',
       saving: 'Saving…',
       saved: 'Settings saved.',
       alertsHelp:

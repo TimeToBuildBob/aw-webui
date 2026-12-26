@@ -4,6 +4,8 @@ div
     div
       h5.mb-1 {{ $t('settings.notifications.activityTitle') }}
       small.text-muted {{ $t('settings.notifications.activityHelp') }}
+      p.small.mb-0.mt-1
+        a(href="https://docs.activitywatch.net/en/latest/notifications.html" target="_blank" rel="noopener noreferrer") {{ $t('settings.notifications.usageGuide') }}
     b-btn(@click="save" size="sm" variant="primary" :disabled="saving || loading || loadFailed")
       | {{ saving ? $t('settings.notifications.saving') : $t('common.save') }}
 
